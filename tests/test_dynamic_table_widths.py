@@ -3,8 +3,11 @@ import re
 from tiptapy import BaseDoc
 
 
-def _dynamic_table_doc(headers, dimensions=None, sized_by_user=False):
+def _dynamic_table_doc(headers, dimensions=None, sized_by_user=False, kind=None):
     grid_columns = {"dimensions": dimensions, **({"sizedByUser": True} if sized_by_user else {})}
+    content = {"headers": headers, "rows": [[f"{h} value" for h in headers]]}
+    if kind:
+        content["kind"] = kind
     return {
         "type": "doc",
         "content": [
@@ -12,7 +15,7 @@ def _dynamic_table_doc(headers, dimensions=None, sized_by_user=False):
                 "type": "dynamicTable",
                 "attrs": {
                     "type": "list",
-                    "content": {"headers": headers, "rows": [[f"{h} value" for h in headers]]},
+                    "content": content,
                     "columns": {},
                     "gridState": {"columns": grid_columns} if dimensions else None,
                 },
@@ -22,26 +25,36 @@ def _dynamic_table_doc(headers, dimensions=None, sized_by_user=False):
 
 
 class TestDynamicTableColumnWidths:
-    """The PDF sizes columns like the editor grid. A table the user resized (`sizedByUser`)
+    """The PDF sizes columns like the editor grid. An unmarked ORDINARY table scales its
+    columns proportionally to the page width (up or down), exactly as the editor grid shares
+    the width by flex weight (createDataGridColumns). A table the user resized (`sizedByUser`)
     gives the spare width to the columns without a saved width, or stays narrow when every
-    column has one; any other table prints as it always did, the spare width shared equally
-    by all columns. A wider one is scaled down to the page."""
+    column has one. An unmarked COMPUTED table (a `kind`) keeps the old equal-spare stretch,
+    as its editor columns flex equally. A table wider than the page is scaled down to it."""
 
     def setup_method(self):
         self.doc = BaseDoc({"base_url": "https://example.com"})
 
-    def test_unmarked_table_shares_the_spare_width_between_all_columns(self):
+    def test_unmarked_ordinary_table_scales_columns_proportionally(self):
         html = self.doc.render(_dynamic_table_doc(["A", "B", "C"], dimensions={"A": {"width": 250}}))
         assert 'style="width: 100%;' in html
-        # Unsized columns count as 100px; each column gets a third of the spare 670 - 450 = 220px.
-        assert re.findall(r'<col\s+style="width: ([\d.]+)%">', html) == ["48.2587", "25.8706", "25.8706"]
+        # Unsized columns count as 100px; the 250:100:100 base is scaled up by 670 / 450 to fill
+        # the page, keeping the editor's flex-weight proportions (CU-123z74ccy28).
+        assert re.findall(r'<col\s+style="width: ([\d.]+)%">', html) == ["55.5556", "22.2222", "22.2222"]
 
-    def test_unmarked_table_with_every_column_sized_still_fills_the_page(self):
+    def test_unmarked_ordinary_table_with_every_column_sized_fills_the_page_proportionally(self):
         dimensions = {"A": {"width": 200}, "B": {"width": 100}}
         html = self.doc.render(_dynamic_table_doc(["A", "B"], dimensions=dimensions))
         assert 'style="width: 100%;' in html
-        # Each column gets half the spare 670 - 300 = 370px: 385 and 285 of 670.
-        assert re.findall(r'<col\s+style="width: ([\d.]+)%">', html) == ["57.4627", "42.5373"]
+        # 200:100 scaled up by 670 / 300 to fill the page, proportions kept.
+        assert re.findall(r'<col\s+style="width: ([\d.]+)%">', html) == ["66.6667", "33.3333"]
+
+    def test_unmarked_computed_table_still_shares_the_spare_width_equally(self):
+        # A locked/computed table's editor columns flex equally, so the PDF keeps the equal-spare
+        # stretch for it (unchanged by CU-123z74ccy28).
+        html = self.doc.render(_dynamic_table_doc(["A", "B", "C"], dimensions={"A": {"width": 250}}, kind="qmList"))
+        assert 'style="width: 100%;' in html
+        assert re.findall(r'<col\s+style="width: ([\d.]+)%">', html) == ["48.2587", "25.8706", "25.8706"]
 
     def test_table_that_fits_shares_the_spare_width_between_unsized_columns(self):
         html = self.doc.render(

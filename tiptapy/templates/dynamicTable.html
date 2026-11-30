@@ -132,17 +132,20 @@ else (props.visible if props.visible is defined else true) -%}
 {%- endif -%}
 {%- set sorted_columns = visible_columns|sort(attribute='1.order') -%}
 {#- Every column starts as wide as in the editor. `gridState.columns.sizedByUser` marks widths
-   the user set by resizing a column. A marked table gives the spare width to its columns
-   without a saved width (they are `flex: 1` in the editor, down to MIN_COL_WIDTH) and, when
-   every column has one, stays that narrow, as the editor grid hugs its columns. An unmarked
-   table keeps its print: unsized columns start at DEFAULT_COL_WIDTH and every column gets an
-   equal share of the spare width, as the editor still stretches it. A table wider than the
-   page, which the editor clips at the edge, is scaled down to the page width, keeping
-   MIN_COL_WIDTH where it fits (fit_column_widths). Inside a table cell (`in_table_cell`, set
-   by table.html) it fills the cell in the editor's proportions instead — the page width means
-   nothing there. A matrix fills the width, as its cell columns flex in the editor
-   (matrixGridUtils.ts). -#}
+   the user set by resizing a column. An unmarked ORDINARY (non-computed, non-matrix) table
+   scales its columns proportionally to the page width, up or down, floored at MIN_COL_WIDTH
+   (fit_column_widths) — exactly as the editor grid shares the width by flex weight
+   (createDataGridColumns): a column's base width (saved, else DEFAULT_COL_WIDTH) is its weight.
+   A marked table gives the spare width to its columns without a saved width (they are `flex: 1`
+   in the editor, down to MIN_COL_WIDTH) and, when every column has one, stays that narrow, as
+   the editor grid hugs its columns. An unmarked COMPUTED/matrix table keeps the equal-spare
+   stretch, as its editor columns flex equally. A table wider than the page, which the editor
+   clips at the edge, is scaled down to the page width, keeping MIN_COL_WIDTH where it fits
+   (fit_column_widths). Inside a table cell (`in_table_cell`, set by table.html) it fills the
+   cell in the editor's proportions instead — the page width means nothing there. A matrix fills
+   the width, as its cell columns flex in the editor (matrixGridUtils.ts). (CU-123z74ccy28) -#}
 {%- set sized_by_user = grid_columns.sizedByUser if grid_columns else false -%}
+{%- set is_ordinary_table = content_kind not in ('qmList', 'traceability', 'riskAnalysis') and not row_labels -%}
 {%- set col_widths = [] -%}
 {%- set unsized = [] -%}
 {%- set unsized_start = MIN_COL_WIDTH if sized_by_user and not in_table_cell else DEFAULT_COL_WIDTH -%}
@@ -152,7 +155,9 @@ else (props.visible if props.visible is defined else true) -%}
 {%- endfor -%}
 {%- set total_width = col_widths|sum -%}
 {%- set overflows = total_width > MAX_TABLE_WIDTH -%}
-{%- if overflows and not in_table_cell -%}
+{%- if not in_table_cell and col_widths and is_ordinary_table and not sized_by_user -%}
+{%- set col_widths = col_widths|fit_column_widths(MAX_TABLE_WIDTH, MIN_COL_WIDTH) -%}
+{%- elif overflows and not in_table_cell -%}
 {%- set col_widths = col_widths|fit_column_widths(MAX_TABLE_WIDTH, MIN_COL_WIDTH) -%}
 {%- elif not in_table_cell and col_widths -%}
 {%- set sharing = unsized if sized_by_user else range(col_widths|length)|list -%}
