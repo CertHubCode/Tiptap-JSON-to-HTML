@@ -143,7 +143,7 @@ else (props.visible if props.visible is defined else true) -%}
    clips at the edge, is scaled down to the page width, keeping MIN_COL_WIDTH where it fits
    (fit_column_widths). Inside a table cell (`in_table_cell`, set by table.html) it fills the
    cell in the editor's proportions instead — the page width means nothing there. A matrix fills
-   the width, as its cell columns flex in the editor (matrixGridUtils.ts). (CU-123z74ccy28) -#}
+   the width, as its cell columns flex in the editor (matrixGridUtils.ts). -#}
 {%- set sized_by_user = grid_columns.sizedByUser if grid_columns else false -%}
 {%- set is_ordinary_table = content_kind not in ('qmList', 'traceability', 'riskAnalysis') and not row_labels -%}
 {%- set col_widths = [] -%}

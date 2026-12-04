@@ -39,7 +39,7 @@ class TestDynamicTableColumnWidths:
         html = self.doc.render(_dynamic_table_doc(["A", "B", "C"], dimensions={"A": {"width": 250}}))
         assert 'style="width: 100%;' in html
         # Unsized columns count as 100px; the 250:100:100 base is scaled up by 670 / 450 to fill
-        # the page, keeping the editor's flex-weight proportions (CU-123z74ccy28).
+        # the page, keeping the editor's flex-weight proportions.
         assert re.findall(r'<col\s+style="width: ([\d.]+)%">', html) == ["55.5556", "22.2222", "22.2222"]
 
     def test_unmarked_ordinary_table_with_every_column_sized_fills_the_page_proportionally(self):
@@ -51,7 +51,7 @@ class TestDynamicTableColumnWidths:
 
     def test_unmarked_computed_table_still_shares_the_spare_width_equally(self):
         # A locked/computed table's editor columns flex equally, so the PDF keeps the equal-spare
-        # stretch for it (unchanged by CU-123z74ccy28).
+        # stretch for it.
         html = self.doc.render(_dynamic_table_doc(["A", "B", "C"], dimensions={"A": {"width": 250}}, kind="qmList"))
         assert 'style="width: 100%;' in html
         assert re.findall(r'<col\s+style="width: ([\d.]+)%">', html) == ["48.2587", "25.8706", "25.8706"]
