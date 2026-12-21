@@ -39,6 +39,18 @@ class TestDynamicTableColumnVisibility:
         html = self.doc.render(_dynamic_table_doc(headers, columns=columns, visibility_model={}))
         assert _rendered_headers(html) == ["Name"]
 
+    def test_traces_and_linked_sops_hidden_by_default(self):
+        """Hidden by default in the editor too (LINKED_ENTITY_HIDDEN_COLUMNS): a table saved
+        before its Traces column existed has no columnVisibilityModel entry for it."""
+        headers = ["Name", "Linked SOPs", "Traces"]
+        html = self.doc.render(_dynamic_table_doc(headers, visibility_model={"Name": True}))
+        assert _rendered_headers(html) == ["Name"]
+
+    def test_visibility_model_can_reveal_traces(self):
+        headers = ["Name", "Traces"]
+        html = self.doc.render(_dynamic_table_doc(headers, visibility_model={"Traces": True}))
+        assert _rendered_headers(html) == ["Name", "Traces"]
+
     def test_visibility_model_can_reveal_a_linked_column(self):
         headers = ["Name", "Linked Files"]
         html = self.doc.render(_dynamic_table_doc(headers, visibility_model={"Linked Files": True}))

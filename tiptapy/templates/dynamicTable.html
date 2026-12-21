@@ -7,12 +7,13 @@
 {#- Column visibility mirrors the editor grid (DynamicTableRenderer.tsx gridInitialState,
    gridStateUtils.ts column hiders, useTableData.ts): Created At (CREATED_AT_COLUMN_FIELD)
    shows only when attrs.columns marks it visible and gridState's columnVisibilityModel
-   does not hide it; otherwise the model decides, and without an entry Id/Linked*
+   does not hide it; otherwise the model decides, and without an entry Id/Linked*/Traces
    (LINKED_ENTITY_HIDDEN_COLUMNS in constants.ts — keep in sync, lower-cased) start hidden.
    GlobalElement tables never render their dead "Linked Global Elements" column
    (DEAD_LINKED_ENTITY_COLUMNS_BY_ENTITY_TYPE). -#}
 {%- set CREATED_AT_FIELD = 'Created At' -%}
-{%- set HIDDEN_BY_DEFAULT_COLUMNS = ['id', 'linked documents', 'linked global element entries', 'linked files'] -%}
+{%- set HIDDEN_BY_DEFAULT_COLUMNS = ['id', 'linked documents', 'linked global element entries', 'linked files',
+'linked sops', 'traces'] -%}
 {%- set DEAD_COLUMNS = ['linked global elements'] if node.attrs.entity_type == 'GlobalElement' else [] -%}
 {%- set visible_columns = [] -%}
 {%- set rows = node.attrs.content.rows if node.attrs.content and node.attrs.content.rows is iterable and
